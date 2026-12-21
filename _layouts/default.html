@@ -26,5 +26,11 @@
   <a href="https://nadaabbas444.github.io/">← All projects</a>
   <a href="{{ site.github.repository_url }}">Source code</a>
 </footer>
+<script>
+document.querySelectorAll(".doc table").forEach(function (t) {
+  var w = document.createElement("div"); w.className = "table-wrap";
+  t.parentNode.insertBefore(w, t); w.appendChild(t);
+});
+</script>
 </body>
 </html>
