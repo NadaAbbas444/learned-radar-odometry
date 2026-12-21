@@ -20,6 +20,36 @@ better than predicting no rotation (3.67° / 3.74°). With the same rotation, th
 Doppler model halves the CNN's trajectory error in the hallway (2.45 m vs 4.74 m) and
 beats it in the lab (2.56 m vs 2.66 m).
 
+## Results in pictures
+
+All on two runs never seen in training. Nothing below uses ground truth to build the
+estimate; it is only the black reference line.
+
+<p align="center"><img src="docs/figures/before_after.png" width="900"
+alt="Top view of the estimated paths before and after, against ground truth"></p>
+
+**Before and after.** Dotted blue: the CNN alone (its own translation and rotation).
+Red: learned Doppler translation + gyro rotation. Trajectory error drops from 14.4 m to
+2.4 m (hallway) and from 5.9 m to 2.6 m (lab).
+
+<p align="center"><img src="docs/figures/summary_bars.png" width="900"
+alt="Bar charts of rotation error per step and trajectory error per method"></p>
+
+**Every method side by side.** Left: the gyro's rotation error is about a tenth of the
+CNN's, which is no better than assuming no rotation. Right: with gyro rotation the result
+equals the one with true rotation (last two groups).
+
+<p align="center"><img src="docs/figures/gyro_vs_truth.png" width="900"
+alt="Turn rate over time: gyro and CNN against ground truth"></p>
+
+**Turn rate over time.** The gyro (red) sits on the ground truth (black); the CNN (blue)
+does not follow it.
+
+<p align="center"><img src="docs/figures/position_error.png" width="900"
+alt="Position error over time per method"></p>
+
+**Position error along the run**, after aligning each path to ground truth.
+
 <p align="center"><img src="docs/figures/learned_weights.gif" width="640"
 alt="Radar returns from above, coloured by learned trust weight, with true and estimated velocity"></p>
 
@@ -37,7 +67,8 @@ Error of the chained orientation on the two unseen runs (log scale above 5°): t
 stays within 3.7° / 2.6°; the CNN's rotation is as far off as assuming no rotation.
 
 Figures: `python scripts/make_figures.py --config configs/coloradar_4runs.yaml` and
-`scripts/compare_methods.py` (trajectories, rotation).
+`scripts/compare_methods.py` (trajectories, rotation), `scripts/make_imu_figures.py`
+(results in pictures).
 
 ## Background
 
@@ -77,7 +108,8 @@ radar_odom/
     synthetic.py     synthetic scenes with exact motion (pipeline check)
 configs/             synthetic.yaml, coloradar.yaml
 scripts/             make_synthetic.py, prepare_coloradar.py, check_coloradar.py,
-                     fetch_coloradar_imu.py, prepare_imu.py, compare_methods.py, make_figures.py
+                     fetch_coloradar_imu.py, prepare_imu.py, compare_methods.py, make_figures.py,
+                     make_imu_figures.py
 tests/               geometry, encoding, sync, dataset, doppler, imu
 ```
 
@@ -256,10 +288,16 @@ noise), so rotation is no longer what limits the trajectory. What is left is tra
 the estimated paths are too short, because this radar's Doppler is cut off near
 −1.15 m/s while the rig moves at ~1.25 m/s (figure above), plus weak vertical velocity.
 
-Without the bias step the orientation error at the end of the test runs is 5.8° / 15.2°
-instead of 2.4° / 1.3°.
+<p align="center"><img src="docs/figures/bias_ablation.png" width="900"
+alt="Chained orientation error with and without gyro bias removal"></p>
 
-Caveats: two test runs, one seed. Gyro and radar are combined open loop (no filter): the
+Without the bias step (orange) the orientation error at the end of the test runs is
+5.8° / 15.2° instead of 2.4° / 1.3°.
+
+Caveats: two test runs, one seed. ColoRadar's ground truth is itself a pose graph built
+from lidar, loop closures and this same IMU (Kramer et al., 2021, "Groundtruth"), so the
+gyro's rotation error is not measured against a fully independent reference and may be
+slightly optimistic. Gyro and radar are combined open loop (no filter): the
 bias is estimated once and assumed constant, fine for 1.5–2.5 minute runs but it would
 drift on long ones, and the accelerometer is not used. The gyro bias needs a standstill
 at the start. The learned model beats plain least squares by only
