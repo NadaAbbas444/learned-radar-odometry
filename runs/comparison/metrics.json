@@ -9,7 +9,10 @@
         0.043
       ],
       "ate_gt_rot_m": 11.505587215017407,
-      "ate_gt_rot_pct_of_path": 11.236836684447516
+      "ate_gt_rot_pct_of_path": 11.236836684447516,
+      "ate_gyro_rot_m": 11.505587215017407,
+      "ate_gyro_rot_pct_of_path": 11.236836684447516,
+      "end_error_gyro_rot_m": 0.18588934348849975
     },
     "constant": {
       "trans_err_mean_m": 0.13058131475283233,
@@ -20,7 +23,10 @@
         0.0431
       ],
       "ate_gt_rot_m": 4.522943555476405,
-      "ate_gt_rot_pct_of_path": 4.417295450989797
+      "ate_gt_rot_pct_of_path": 4.417295450989797,
+      "ate_gyro_rot_m": 4.508084273445701,
+      "ate_gyro_rot_pct_of_path": 4.4027832559747315,
+      "end_error_gyro_rot_m": 6.325971397516628
     },
     "CNN (stacked pair 3D CNN)": {
       "trans_err_mean_m": 0.11087146304808335,
@@ -31,7 +37,10 @@
         0.0435
       ],
       "ate_gt_rot_m": 4.733018752579315,
-      "ate_gt_rot_pct_of_path": 4.622463656417628
+      "ate_gt_rot_pct_of_path": 4.622463656417628,
+      "ate_gyro_rot_m": 4.741739004271351,
+      "ate_gyro_rot_pct_of_path": 4.630980218178403,
+      "end_error_gyro_rot_m": 5.907607471003247
     },
     "Doppler least squares (no learning)": {
       "trans_err_mean_m": 0.08842485377972491,
@@ -42,7 +51,10 @@
         0.0434
       ],
       "ate_gt_rot_m": 2.74524834119696,
-      "ate_gt_rot_pct_of_path": 2.681124108817077
+      "ate_gt_rot_pct_of_path": 2.681124108817077,
+      "ate_gyro_rot_m": 2.75440405283712,
+      "ate_gyro_rot_pct_of_path": 2.690065958938041,
+      "end_error_gyro_rot_m": 3.1393546959333753
     },
     "learned Doppler (proposed)": {
       "trans_err_mean_m": 0.08485230907985672,
@@ -53,15 +65,33 @@
         0.0437
       ],
       "ate_gt_rot_m": 2.44517528302862,
-      "ate_gt_rot_pct_of_path": 2.3880602360197543
+      "ate_gt_rot_pct_of_path": 2.3880602360197543,
+      "ate_gyro_rot_m": 2.4455220886302227,
+      "ate_gyro_rot_pct_of_path": 2.388398940844952,
+      "end_error_gyro_rot_m": 4.262972441536646
     },
     "rotation_err_deg": {
+      "gyro": 0.41156571949701676,
       "CNN": 3.6898911802779684,
       "zero": 3.6716155430615265,
       "constant": 3.6825480120693976
     },
     "CNN own rotation": {
       "ate_m": 14.420947105056705
+    },
+    "orientation_err_deg": {
+      "gyro": {
+        "max": 3.691196527377275,
+        "end": 2.3518119176702132
+      },
+      "CNN": {
+        "max": 179.8824400698953,
+        "end": 151.71906345992377
+      },
+      "no rotation": {
+        "max": 179.90340111700826,
+        "end": 6.198560411000163
+      }
     }
   },
   "12_21_2020_arpg_lab_run4": {
@@ -74,7 +104,10 @@
         0.0425
       ],
       "ate_gt_rot_m": 8.13112577651178,
-      "ate_gt_rot_pct_of_path": 8.535828326078136
+      "ate_gt_rot_pct_of_path": 8.535828326078136,
+      "ate_gyro_rot_m": 8.13112577651178,
+      "ate_gyro_rot_pct_of_path": 8.535828326078136,
+      "end_error_gyro_rot_m": 0.11866697037650101
     },
     "constant": {
       "trans_err_mean_m": 0.16711183686646136,
@@ -85,7 +118,10 @@
         0.0433
       ],
       "ate_gt_rot_m": 13.293097831465005,
-      "ate_gt_rot_pct_of_path": 13.95472215408577
+      "ate_gt_rot_pct_of_path": 13.95472215408577,
+      "ate_gyro_rot_m": 13.248141530153735,
+      "ate_gyro_rot_pct_of_path": 13.907528286875287,
+      "end_error_gyro_rot_m": 49.283641632659034
     },
     "CNN (stacked pair 3D CNN)": {
       "trans_err_mean_m": 0.08748762337176516,
@@ -96,7 +132,10 @@
         0.0444
       ],
       "ate_gt_rot_m": 2.6666364258294672,
-      "ate_gt_rot_pct_of_path": 2.7993603056416756
+      "ate_gt_rot_pct_of_path": 2.7993603056416756,
+      "ate_gyro_rot_m": 2.664850040307946,
+      "ate_gyro_rot_pct_of_path": 2.7974850081053924,
+      "end_error_gyro_rot_m": 5.662380648840088
     },
     "Doppler least squares (no learning)": {
       "trans_err_mean_m": 0.0746193168919432,
@@ -107,7 +146,10 @@
         0.0427
       ],
       "ate_gt_rot_m": 2.763762794058699,
-      "ate_gt_rot_pct_of_path": 2.90132084935077
+      "ate_gt_rot_pct_of_path": 2.90132084935077,
+      "ate_gyro_rot_m": 2.7533514574539812,
+      "ate_gyro_rot_pct_of_path": 2.890391319498999,
+      "end_error_gyro_rot_m": 2.704152437257908
     },
     "learned Doppler (proposed)": {
       "trans_err_mean_m": 0.07188276925264274,
@@ -118,15 +160,33 @@
         0.0428
       ],
       "ate_gt_rot_m": 2.570212223355008,
-      "ate_gt_rot_pct_of_path": 2.698136875894894
+      "ate_gt_rot_pct_of_path": 2.698136875894894,
+      "ate_gyro_rot_m": 2.5584557387823565,
+      "ate_gyro_rot_pct_of_path": 2.685795247344488,
+      "end_error_gyro_rot_m": 2.761594365706228
     },
     "rotation_err_deg": {
+      "gyro": 0.3127101802338129,
       "CNN": 4.047012509105602,
       "zero": 3.7407511100192186,
       "constant": 3.7431226901735473
     },
     "CNN own rotation": {
       "ate_m": 5.873558886115611
+    },
+    "orientation_err_deg": {
+      "gyro": {
+        "max": 2.5555713188195504,
+        "end": 1.3136844727203267
+      },
+      "CNN": {
+        "max": 179.49041403888626,
+        "end": 142.5594212577658
+      },
+      "no rotation": {
+        "max": 179.8119089314307,
+        "end": 3.538862549113473
+      }
     }
   }
 }

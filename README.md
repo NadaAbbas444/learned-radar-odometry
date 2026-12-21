@@ -1,30 +1,43 @@
-# Learned radar odometry: stacked-pair CNN vs learned Doppler
+# Learned radar-inertial odometry: learned Doppler translation + gyro rotation
 
-Radar odometry on the [ColoRadar](https://arpg.colorado.edu/coloradar/) cascade-radar
-heatmaps. Two approaches are compared on runs never seen in training:
+Odometry on the [ColoRadar](https://arpg.colorado.edu/coloradar/) cascade-radar heatmaps
+and IMU. Two ways of getting translation from radar are compared on runs never seen in
+training, and rotation comes from the gyroscope:
 
 * a **stacked-pair 3D CNN** (after Kramer's scan-alignment network, 9.4M parameters): two
   polar heatmaps resampled to Cartesian voxels on the GPU, regressed to the 6-DoF pose change;
 * a **learned Doppler velocity model** (proposed, 26k parameters): a PointNet weights each
   radar return, and velocity is the differentiable weighted least-squares solution of the
-  Doppler equation d = −u·v, from a single frame.
+  Doppler equation d = −u·v, from a single frame;
+* **rotation from the integrated gyroscope** (`radar_odom/imu.py`), because Doppler cannot
+  see rotation: for a static reflector the rotational term u·(ω×p) is zero.
 
-**Result:** given the same (ground-truth) rotation, the learned Doppler model halves the
-CNN's trajectory error on the hallway test run (2.45 m vs 4.73 m over 102 m) and beats it
-in the lab (2.57 m vs 2.67 m). The CNN does not learn rotation at all, and cannot get it
-from Doppler: for a static reflector the rotational term u·(ω×p) is zero.
+**Result:** learned Doppler translation chained with gyro rotation, with no ground truth
+anywhere in the loop, gives 2.45 m trajectory error over 102 m (hallway) and 2.56 m over
+95 m (lab), the same as with ground-truth rotation (2.45 m / 2.57 m). The gyro's rotation
+error is 0.41° / 0.31° per radar step, against 3.69° / 4.05° for the CNN, which is no
+better than predicting no rotation (3.67° / 3.74°). With the same rotation, the learned
+Doppler model halves the CNN's trajectory error in the hallway (2.45 m vs 4.74 m) and
+beats it in the lab (2.56 m vs 2.66 m).
 
 <p align="center"><img src="docs/figures/learned_weights.gif" width="640"
 alt="Radar returns from above, coloured by learned trust weight, with true and estimated velocity"></p>
 
 | | |
 |---|---|
-| ![Trajectories](docs/figures/trajectories.png) | ![Velocity](docs/figures/velocity.png) |
-| Unseen runs: each method's translation chained with ground-truth rotation | Single-frame velocity vs ground truth on an unseen run |
+| ![Trajectories](docs/figures/trajectories_gyro.png) | ![Velocity](docs/figures/velocity.png) |
+| Unseen runs, full odometry: each method's translation chained with gyro rotation (no ground truth) | Single-frame velocity vs ground truth on an unseen run |
 | ![Doppler physics](docs/figures/doppler_physics.png) | ![Lidar check](docs/figures/lidar_check.png) |
 | Measured vs physics-predicted Doppler: quantized in 0.165 m/s steps and cut off near −1.15 m/s, while the rig moves at ~1.25 m/s (a ceiling for any Doppler method) | Geometry check: lidar (red) moved into the radar frame lines up with radar returns; best match at exactly 0° yaw |
 
-Figures: `python scripts/make_figures.py --config configs/coloradar_4runs.yaml`.
+<p align="center"><img src="docs/figures/rotation.png" width="900"
+alt="Error of the chained orientation over time for gyro, CNN and no rotation"></p>
+
+Error of the chained orientation on the two unseen runs (log scale above 5°): the gyro
+stays within 3.7° / 2.6°; the CNN's rotation is as far off as assuming no rotation.
+
+Figures: `python scripts/make_figures.py --config configs/coloradar_4runs.yaml` and
+`scripts/compare_methods.py` (trajectories, rotation).
 
 ## Background
 
@@ -52,6 +65,8 @@ radar_odom/
   geometry.py        SE(3): relative poses, twists, composition, SLERP, Umeyama
   encoding.py        polar -> Cartesian trilinear resampling (grid_sample, real bin angles)
   model.py           stacked-pair 3D CNN
+  doppler.py         Doppler least squares and the learned Doppler velocity model
+  imu.py             gyro bias from the initial standstill, gyro integration between radar frames
   train.py           training (split by sequence, early stopping on validation)
   evaluate.py        chained trajectories, RPE / ATE / drift vs zero & constant baselines
   data/
@@ -61,8 +76,9 @@ radar_odom/
     coloradar.py     reader for ColoRadar plain files
     synthetic.py     synthetic scenes with exact motion (pipeline check)
 configs/             synthetic.yaml, coloradar.yaml
-scripts/             make_synthetic.py, prepare_coloradar.py, check_coloradar.py
-tests/               geometry, encoding, sync, dataset, model
+scripts/             make_synthetic.py, prepare_coloradar.py, check_coloradar.py,
+                     fetch_coloradar_imu.py, prepare_imu.py, compare_methods.py, make_figures.py
+tests/               geometry, encoding, sync, dataset, doppler, imu
 ```
 
 ## Quick start (synthetic, ~1 GB, minutes on a laptop GPU)
@@ -94,7 +110,17 @@ nothing about accuracy on real radar.
    `radar_odom/data/coloradar.py` follows the paper (heatmap = elevation × azimuth ×
    range × [intensity, Doppler], float32) but file names and calib formats were written
    without the data at hand. Fix them there if the check fails.
-4. Put the sequence names in `configs/coloradar.yaml` (split by sequence, ideally hold out
+4. Rotation from the gyro: each sequence zip has `imu/imu_data.txt` (ax ay az gx gy gz)
+   and `imu/timestamps.txt`. If you did not keep them, this reads only those two files
+   out of the remote zips (about 1 MB per run instead of 3–5 GB):
+   ```bash
+   python scripts/fetch_coloradar_imu.py --out data/coloradar_raw 12_21_2020_ec_hallways_run4 ...
+   python scripts/prepare_imu.py --raw data/coloradar_raw --calib data/coloradar_raw/calib \
+       --root data/coloradar 12_21_2020_ec_hallways_run4 ...
+   ```
+   `prepare_imu.py` writes `gyro_rot.npy` (rotation between consecutive radar frames) next
+   to each processed sequence and prints its error against ground truth.
+5. Put the sequence names in `configs/coloradar.yaml` (split by sequence, ideally hold out
    whole runs of each environment for test), then train and evaluate as above.
 
 ### Synthetic run (pipeline check, not a radar result)
@@ -163,7 +189,8 @@ Note: the test runs are loops, so "end drift" favours the zero predictor; use RP
 measures d = −u·v; the rotational term u·(ω×p) vanishes because p ∥ u
 (`tests/test_doppler.py` checks this). The strongest motion cue in the data therefore
 carries no rotation at all, so rotation must come from matching two coarse radar
-volumes, which the CNN does not learn (rotation error = baselines). For translation, the
+volumes, which the CNN does not learn (rotation error = baselines), or from a sensor that
+measures it directly: the gyroscope (next section). For translation, the
 CNN must rediscover a linear physical law from 1.8k pairs with 9.4M parameters.
 
 **Proposed: learned robust Doppler velocity** (`radar_odom/doppler.py`). Per frame, take
@@ -192,11 +219,53 @@ for every method (isolates translation; rotation must come from elsewhere, e.g. 
 Rotation per step: CNN 3.69° / 4.05° vs zero 3.67° / 3.74°. With its own rotation the
 CNN's ATE is 14.4 m / 5.9 m.
 
-Caveats: two test runs, one seed. The learned model beats plain least squares by only
+## Rotation from the gyroscope: full odometry without ground truth
+
+`radar_odom/imu.py`, `scripts/prepare_imu.py`. The rig's IMU measures the angular velocity
+that Doppler cannot see. Per run:
+
+1. **Bias.** Every run starts with the rig at rest for about 2 s; the mean gyro reading
+   over the first second is the bias (about 0.003 rad/s here, the same in all four runs).
+   The code refuses if the readings are not at rest.
+2. **Frame.** Readings are rotated into the radar frame with the calibration
+   (`base_to_imu`, `base_to_cascade`): the IMU's y and z axes point opposite to the radar's.
+3. **Integration.** R(t+dt) = R(t)·Exp(ω·dt) over the ~20 IMU samples (100 Hz) between two
+   radar frames (5 Hz), with the rate interpolated at the radar timestamps.
+
+No ground truth is used; it only scores the result. Unseen test runs:
+
+| test run | rotation error per step: gyro | CNN | no rotation | chained orientation error, max: gyro | CNN |
+|---|---|---|---|---|---|
+| ec_hallways_run4 (87 s) | **0.41°** | 3.69° | 3.67° | **3.7°** | 180° |
+| arpg_lab_run4 (139 s) | **0.31°** | 4.05° | 3.74° | **2.6°** | 180° |
+
+Trajectory error (ATE) when each method's translation is chained with gyro rotation
+instead of ground-truth rotation:
+
+| test run | method | ATE, ground-truth rotation [m] | ATE, gyro rotation [m] | [% path] |
+|---|---|---|---|---|
+| ec_hallways_run4 (102 m) | CNN | 4.73 | 4.74 | 4.6 |
+| | Doppler least squares (no learning) | 2.75 | 2.75 | 2.7 |
+| | **learned Doppler + gyro** | 2.45 | **2.45** | **2.4** |
+| arpg_lab_run4 (95 m) | CNN | 2.67 | 2.66 | 2.8 |
+| | Doppler least squares (no learning) | 2.76 | 2.75 | 2.9 |
+| | **learned Doppler + gyro** | 2.57 | **2.56** | **2.7** |
+
+Gyro rotation costs nothing against ground-truth rotation (differences of 1 cm are
+noise), so rotation is no longer what limits the trajectory. What is left is translation:
+the estimated paths are too short, because this radar's Doppler is cut off near
+−1.15 m/s while the rig moves at ~1.25 m/s (figure above), plus weak vertical velocity.
+
+Without the bias step the orientation error at the end of the test runs is 5.8° / 15.2°
+instead of 2.4° / 1.3°.
+
+Caveats: two test runs, one seed. Gyro and radar are combined open loop (no filter): the
+bias is estimated once and assumed constant, fine for 1.5–2.5 minute runs but it would
+drift on long ones, and the accelerometer is not used. The gyro bias needs a standstill
+at the start. The learned model beats plain least squares by only
 3–4 % per step (the physics does most of the work); vertical motion (~4.3 cm/step of
 the error for every method) is poorly observable because the radar resolves elevation
-weakly. A full odometry system needs rotation from another source: a gyroscope
-(ColoRadar includes an IMU) or a learned registration step.
+weakly.
 
 ## Reading results
 

@@ -7,7 +7,7 @@ name = "radar-odom"
 version = "0.2.0"
 description = "Learned alignment of dense 3D radar images (radar odometry) on ColoRadar"
 requires-python = ">=3.9"
-dependencies = ["numpy", "scipy", "torch", "pyyaml", "matplotlib", "tqdm"]
+dependencies = ["numpy", "scipy", "torch", "pyyaml", "matplotlib", "tqdm", "requests"]
 
 [project.optional-dependencies]
 test = ["pytest"]
