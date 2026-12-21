@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ site.title }} | Nada Fahim</title>
+<meta name="description" content="{{ site.description }}">
+<link rel="icon" href="https://nadaabbas444.github.io/mark.svg" type="image/svg+xml">
+<!-- colours shared with the portfolio -->
+<link rel="stylesheet" href="https://nadaabbas444.github.io/theme.css">
+<link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap top-inner">
+  <a class="wordmark" href="https://nadaabbas444.github.io/" aria-label="Nada Fahim, home"><span class="mark">NF</span><span>Nada Fahim</span></a>
+  <nav aria-label="Primary">
+    <a href="https://nadaabbas444.github.io/#work">Work</a>
+    <a class="nav-code" href="{{ site.github.repository_url }}">Code on GitHub <span aria-hidden="true">→</span></a>
+  </nav>
+</div></header>
+<main id="main" class="wrap doc">
+{{ content }}
+</main>
+<footer class="wrap foot">
+  <a href="https://nadaabbas444.github.io/">← All projects</a>
+  <a href="{{ site.github.repository_url }}">Source code</a>
+</footer>
+</body>
+</html>
