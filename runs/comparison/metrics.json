@@ -43,32 +43,32 @@
       "end_error_gyro_rot_m": 5.907607471003247
     },
     "Doppler least squares (no learning)": {
-      "trans_err_mean_m": 0.08842485377972491,
-      "trans_err_median_m": 0.08399209957595359,
+      "trans_err_mean_m": 0.07567048799746658,
+      "trans_err_median_m": 0.06527022581743891,
       "per_axis_mae_m": [
-        0.0553,
-        0.0352,
-        0.0434
-      ],
-      "ate_gt_rot_m": 2.74524834119696,
-      "ate_gt_rot_pct_of_path": 2.681124108817077,
-      "ate_gyro_rot_m": 2.75440405283712,
-      "ate_gyro_rot_pct_of_path": 2.690065958938041,
-      "end_error_gyro_rot_m": 3.1393546959333753
-    },
-    "learned Doppler (proposed)": {
-      "trans_err_mean_m": 0.08485230907985672,
-      "trans_err_median_m": 0.08162637211430926,
-      "per_axis_mae_m": [
-        0.0467,
-        0.0387,
+        0.0326,
+        0.0354,
         0.0437
       ],
-      "ate_gt_rot_m": 2.44517528302862,
-      "ate_gt_rot_pct_of_path": 2.3880602360197543,
-      "ate_gyro_rot_m": 2.4455220886302227,
-      "ate_gyro_rot_pct_of_path": 2.388398940844952,
-      "end_error_gyro_rot_m": 4.262972441536646
+      "ate_gt_rot_m": 1.4712401382223856,
+      "ate_gt_rot_pct_of_path": 1.4368745243381242,
+      "ate_gyro_rot_m": 1.3826002387637168,
+      "ate_gyro_rot_pct_of_path": 1.350305098951225,
+      "end_error_gyro_rot_m": 4.348373792191268
+    },
+    "learned Doppler (proposed)": {
+      "trans_err_mean_m": 0.0729595276393426,
+      "trans_err_median_m": 0.06641116060191102,
+      "per_axis_mae_m": [
+        0.0247,
+        0.0379,
+        0.0442
+      ],
+      "ate_gt_rot_m": 1.8564176883381704,
+      "ate_gt_rot_pct_of_path": 1.813054995989099,
+      "ate_gyro_rot_m": 1.8027714814627724,
+      "ate_gyro_rot_pct_of_path": 1.7606618713155384,
+      "end_error_gyro_rot_m": 5.980845115820224
     },
     "rotation_err_deg": {
       "gyro": 0.41156571949701676,
@@ -138,32 +138,32 @@
       "end_error_gyro_rot_m": 5.662380648840088
     },
     "Doppler least squares (no learning)": {
-      "trans_err_mean_m": 0.0746193168919432,
-      "trans_err_median_m": 0.06894955764409225,
+      "trans_err_mean_m": 0.06966226290760495,
+      "trans_err_median_m": 0.06360322830840187,
       "per_axis_mae_m": [
-        0.0244,
-        0.0398,
-        0.0427
-      ],
-      "ate_gt_rot_m": 2.763762794058699,
-      "ate_gt_rot_pct_of_path": 2.90132084935077,
-      "ate_gyro_rot_m": 2.7533514574539812,
-      "ate_gyro_rot_pct_of_path": 2.890391319498999,
-      "end_error_gyro_rot_m": 2.704152437257908
-    },
-    "learned Doppler (proposed)": {
-      "trans_err_mean_m": 0.07188276925264274,
-      "trans_err_median_m": 0.06756115600815879,
-      "per_axis_mae_m": [
-        0.0221,
-        0.0379,
+        0.0214,
+        0.0342,
         0.0428
       ],
-      "ate_gt_rot_m": 2.570212223355008,
-      "ate_gt_rot_pct_of_path": 2.698136875894894,
-      "ate_gyro_rot_m": 2.5584557387823565,
-      "ate_gyro_rot_pct_of_path": 2.685795247344488,
-      "end_error_gyro_rot_m": 2.761594365706228
+      "ate_gt_rot_m": 1.3437317933946604,
+      "ate_gt_rot_pct_of_path": 1.4106120382300174,
+      "ate_gyro_rot_m": 1.3260009901950318,
+      "ate_gyro_rot_pct_of_path": 1.39199873715027,
+      "end_error_gyro_rot_m": 3.66565334716104
+    },
+    "learned Doppler (proposed)": {
+      "trans_err_mean_m": 0.059031258283555293,
+      "trans_err_median_m": 0.05508457312431831,
+      "per_axis_mae_m": [
+        0.0154,
+        0.0261,
+        0.0408
+      ],
+      "ate_gt_rot_m": 1.1975421708163712,
+      "ate_gt_rot_pct_of_path": 1.2571462629265442,
+      "ate_gyro_rot_m": 1.1733915019441603,
+      "ate_gyro_rot_pct_of_path": 1.2317935664956712,
+      "end_error_gyro_rot_m": 2.615199770129239
     },
     "rotation_err_deg": {
       "gyro": 0.3127101802338129,

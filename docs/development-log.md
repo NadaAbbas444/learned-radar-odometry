@@ -199,3 +199,43 @@ the last column is mean ± standard deviation over three training seeds.
 The outdoor run is scored after multiplying its Doppler channel by 1000 (see Limits on
 the main page). Before that correction, Doppler least squares and the learned model both
 gave 9.6 % there, the same as predicting no motion at all.
+
+## Doppler scale correction
+
+Everything above this section was measured before this correction.
+
+The estimated paths had the right shape but were only 62–78 % as long as the true ones.
+Comparing each return's stored Doppler with the value predicted from the true velocity
+showed a constant factor, not a cut-off: stored values are about 0.73× the expected ones
+in every run.
+
+The stored Doppler comes in steps of 0.1647 m/s. The waveform in
+`calib/cascade/waveform_cfg.txt` (77 GHz, 12 transmitters in turn, 16 chirps per frame,
+5 µs idle + 40 µs ramp) gives λ / (2 · 16 · 12 · 45 µs) = 0.2253 m/s per step, a ratio
+of 1.368. That file has garbled units (`adc_start_time 6.0`, `ramp_end_time 4e-11`), so
+45 µs is a reading of it; an [open issue](https://github.com/azinke/coloradar/issues/7)
+on a third-party ColoRadar tool makes the same reading and gets the same 0.225 m/s. The
+dataset paper lists 0.254 m/s (ramp time only, no idle time).
+
+`scripts/prepare_points.py` now multiplies the stored Doppler by 1.368, and the learned
+model was retrained with three seeds (validation loss 0.289 / 0.283 / 0.280, before
+0.353 / 0.348 / 0.344). The CNN baseline was not retrained: a constant input scale does
+not change what it can learn.
+
+| run | environment seen in training | path [m] | rotation err/step: gyro [deg] | CNN [deg] | ATE % path: CNN alone | CNN + gyro | least squares + gyro | learned + gyro (seeds) |
+|---|---|---|---|---|---|---|---|---|
+| ec_hallways_run4 | yes | 102 | 0.41 | 3.69 | 14.1 | 4.6 | 1.4 | 1.8 ± 0.1 |
+| ec_hallways_run1 | yes | 182 | 0.18 | 5.50 | 11.3 | 5.6 | 2.2 | 2.4 ± 0.0 |
+| arpg_lab_run4 | yes | 95 | 0.31 | 4.05 | 6.2 | 2.8 | 1.4 | 1.2 ± 0.0 |
+| arpg_lab_run1 | yes | 88 | 0.15 | 5.68 | 9.2 | 4.5 | 1.3 | 1.5 ± 0.0 |
+| arpg_lab_run2 | yes | 68 | 0.15 | 4.80 | 9.3 | 4.0 | 1.9 | 1.4 ± 0.0 |
+| aspen_run0 | no | 46 | 0.20 | 4.94 | 11.0 | 4.3 | 2.7 | 3.0 ± 0.1 |
+| edgar_classroom_run0 | no | 187 | 0.31 | 3.99 | 15.2 | 4.8 | 1.9 | 2.6 ± 0.2 |
+| outdoors_run0 | no | 116 | 0.29 | 4.27 | 11.0 | 5.3 | 5.0 | 4.6 ± 0.1 |
+
+Mean trajectory error: learned + gyro 3.3 % → 2.3 %, least squares + gyro 3.6 % → 2.2 %.
+Path length against the true one: 0.70 → 0.88 on average (0.79–0.94 per run). The learned
+model no longer beats least squares on trajectory error (lower in three of eight runs);
+it is still slightly better per step (5.3–8.5 cm against 6.0–9.1 cm). Outdoors and
+`aspen` barely change. The remaining 12 % is not explained; the coarse Doppler
+resolution (16 levels) is the main suspect.

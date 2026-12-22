@@ -1,7 +1,9 @@
 import numpy as np
 import torch
 
-from radar_odom.doppler import DopplerVelocityNet, lsq_velocity
+from radar_odom.doppler import (COLORADAR_DOPPLER_GAIN, COLORADAR_STORED_DOPPLER_BIN, DopplerVelocityNet,
+                                doppler_bin_width, extract_points, lsq_velocity)
+from radar_odom.config import PolarGridCfg
 
 
 def static_scene_points(v, w, n=400, seed=0):
@@ -30,3 +32,18 @@ def test_doppler_net_shapes_and_physics_solve():
     assert v.shape == (4, 3) and w.shape == (4, 400)
     # any positive weights solve the noise-free system exactly (up to the small ridge)
     np.testing.assert_allclose(v.detach().numpy(), np.tile([0.5, 0.2, 0.0], (4, 1)), atol=0.02)
+
+
+def test_coloradar_doppler_gain_follows_from_the_waveform():
+    # 77 GHz, 12 TX in turn, 16 chirps, 45 us per chirp -> 0.2253 m/s per bin, not the stored 0.1647
+    assert abs(doppler_bin_width() - 0.2253) < 2e-4
+    assert abs(doppler_bin_width() / COLORADAR_STORED_DOPPLER_BIN - COLORADAR_DOPPLER_GAIN) < 0.005
+
+
+def test_extract_points_applies_doppler_gain():
+    grid = PolarGridCfg(num_range_bins=8, range_bin_width=0.5, azimuth_bins=[-0.2, 0.0, 0.2], elevation_bins=[0.0])
+    rng = np.random.default_rng(0)
+    stored = rng.normal(size=(2, 1, 3, 8)).astype(np.float32)
+    a, b = extract_points(stored, grid, k=5), extract_points(stored, grid, k=5, doppler_gain=COLORADAR_DOPPLER_GAIN)
+    np.testing.assert_allclose(b[:, 4], a[:, 4] * COLORADAR_DOPPLER_GAIN, rtol=1e-6)
+    np.testing.assert_allclose(np.delete(b, 4, 1), np.delete(a, 4, 1))

@@ -25,14 +25,28 @@ from .geometry import relative
 
 FEATS = ["ux", "uy", "uz", "range", "doppler", "intensity"]
 
+# ColoRadar's cascade heatmaps store Doppler in steps of 0.1647 m/s, but the waveform they were
+# recorded with (calib/cascade/waveform_cfg.txt: 77 GHz, 12 transmitters in turn, 16 chirps per
+# frame, 5 us idle + 40 us ramp per chirp) has a Doppler bin of 0.2253 m/s. Stored values are
+# therefore 1.368x too small: uncorrected, every Doppler method underestimates speed by ~27 %.
+COLORADAR_STORED_DOPPLER_BIN = 0.1647
+COLORADAR_DOPPLER_GAIN = 1.368
+
+
+def doppler_bin_width(start_hz: float = 77e9, num_tx: int = 12, chirp_s: float = 45e-6,
+                      num_chirps: int = 16) -> float:
+    """Velocity step of the Doppler FFT for a TDM-MIMO radar: wavelength / (2 N num_tx T_chirp)."""
+    return 299792458.0 / start_hz / (2 * num_chirps * num_tx * chirp_s)
+
 
 def unit_vectors(grid: PolarGridCfg) -> np.ndarray:
     E, A = np.meshgrid(grid.elevations(), grid.azimuths(), indexing="ij")
     return np.stack([np.cos(E) * np.cos(A), np.cos(E) * np.sin(A), np.sin(E)], -1)  # (E, A, 3)
 
 
-def extract_points(stored: np.ndarray, grid: PolarGridCfg, k: int = 512) -> np.ndarray:
-    """Strongest k cells of one stored frame (C=2, E, A, R; log1p intensity) -> (k, 6)."""
+def extract_points(stored: np.ndarray, grid: PolarGridCfg, k: int = 512, doppler_gain: float = 1.0) -> np.ndarray:
+    """Strongest k cells of one stored frame (C=2, E, A, R; log1p intensity) -> (k, 6).
+    `doppler_gain` multiplies the stored Doppler (see COLORADAR_DOPPLER_GAIN)."""
     inten = stored[0].astype(np.float32)
     inten = inten - np.median(inten)
     flat = inten.ravel()
@@ -40,7 +54,7 @@ def extract_points(stored: np.ndarray, grid: PolarGridCfg, k: int = 512) -> np.n
     e, a, r = np.unravel_index(idx, inten.shape)
     u = unit_vectors(grid)[e, a]
     rng = grid.ranges()[r]
-    dop = stored[1].astype(np.float32)[e, a, r]
+    dop = stored[1].astype(np.float32)[e, a, r] * doppler_gain
     w = flat[idx] / max(float(flat[idx].max()), 1e-6)
     return np.concatenate([u, rng[:, None], dop[:, None], w[:, None]], 1).astype(np.float32)
 
@@ -104,10 +118,10 @@ class DopplerVelocityNet(nn.Module):
         return weighted_solve(u, d, w2), w2
 
 
-def precompute(seq_dir: str | Path, grid: PolarGridCfg, k: int = 512) -> None:
+def precompute(seq_dir: str | Path, grid: PolarGridCfg, k: int = 512, doppler_gain: float = 1.0) -> None:
     """Write points.npy (N, k, 6) and velocity.npy (N, 3) next to a processed sequence."""
     from .data.store import load_sequence
     s = load_sequence(seq_dir)
-    pts = np.stack([extract_points(np.asarray(s.polar[i]), grid, k) for i in range(len(s))])
+    pts = np.stack([extract_points(np.asarray(s.polar[i]), grid, k, doppler_gain) for i in range(len(s))])
     np.save(Path(seq_dir) / "points.npy", pts)
     np.save(Path(seq_dir) / "velocity.npy", velocity_labels(s.poses, s.stamps).astype(np.float32))

@@ -18,7 +18,7 @@ alt="Top view of the estimated paths before and after, against ground truth"></p
 
 Black: ground truth. Red: this method. Dotted blue: a 9.4M-parameter CNN on its own.
 
-- **3.3 % of the path** mean trajectory error over 8 unseen runs and 885 m (2.4–4.5 % per run), with no ground truth in the loop
+- **2.3 % of the path** mean trajectory error over 8 unseen runs and 885 m (1.2–4.6 % per run), with no ground truth in the loop
 - **0.15–0.41° per step** rotation error from the gyro, against 3.7–5.7° for the CNN
 - **26k parameters** in the learned Doppler model, against 9.4M for the CNN
 
@@ -53,11 +53,20 @@ velocity is solved from the trusted ones.
 ### Translation: learned Doppler velocity
 
 1. Take the 512 strongest returns of one radar frame (direction, range, Doppler, intensity).
+   The stored Doppler is first multiplied by 1.368 (see "Doppler scale" below).
 2. A PointNet gives each return a trust weight between 0 and 1.
 3. Velocity is the weighted least-squares solution of `d = −u·v`, solved in closed form, twice (the second pass sees each return's residual).
 4. Velocity × time between frames = translation.
 
 Code: `radar_odom/doppler.py`, `radar_odom/train_doppler.py`.
+
+**Doppler scale.** ColoRadar's cascade heatmaps store Doppler in steps of 0.165 m/s. The
+waveform they were recorded with (12 transmitters in turn, 16 chirps per frame, 45 µs per
+chirp at 77 GHz) has a step of 0.225 m/s, so the stored speeds are 1.368× too small.
+Uncorrected, every Doppler method underestimated speed and the paths came out about 30 %
+too short. The factor comes from the waveform alone, not from the ground truth. An
+[open issue on a ColoRadar tool](https://github.com/azinke/coloradar/issues/7) reports a
+velocity mismatch for the same radar and arrives at the same 0.225 m/s.
 
 ### Rotation: gyroscope
 
@@ -100,9 +109,10 @@ Dotted blue: the CNN alone. Blue titles are environments never seen in training.
 alt="Rotation error and trajectory error per run and per method, with seed spread"></p>
 
 **Every run, every method.** Top: the gyro's rotation error is 0.15–0.41° per step in
-every run; the CNN's is no better than assuming no rotation. Bottom: learned Doppler + gyro
-has the lowest trajectory error in seven of eight runs (2.4–4.5 % of the path), and the
-three training seeds barely differ.
+every run; the CNN's is no better than assuming no rotation. Bottom: both Doppler methods
+with gyro rotation stay at 1.2–5.0 % of the path, against 6–15 % for the CNN alone. The
+learned model and plain least squares are level (2.3 % and 2.2 % on average; the learned
+model is lower in three of eight runs), and the three training seeds barely differ.
 
 The next figures look closer at two of the runs.
 
@@ -135,15 +145,16 @@ alt="Position error over time per method"></p>
 <p align="center"><img src="docs/figures/doppler_physics.png" width="520"
 alt="Measured Doppler against Doppler predicted from ground-truth velocity"></p>
 
-**What limits it now.** This radar's Doppler is cut off near −1.15 m/s while the rig
-moves at about 1.25 m/s, so the fastest returns are missing and the estimated paths come
-out too short, which is visible in every panel of the eight-run figure. Translation, not
-rotation, is the remaining error.
+**What limits it now.** Translation, not rotation. After the Doppler scale correction the
+estimated paths are still 6–21 % shorter than the true ones (12 % on average). The cause
+is not confirmed; the main suspect is the coarse Doppler resolution (16 levels of
+0.225 m/s, so slow motion rounds to zero).
 
 ### Limits
 
 - Eight test runs and three seeds, but all from one dataset and one sensor rig, and the networks were trained on only two runs.
-- The learned model beats plain Doppler least squares by only a few percent per step (and not at all on `aspen`); the physics does most of the work.
+- The learned model is no better than plain Doppler least squares on trajectory error (2.3 % against 2.2 %), and only slightly better per step; the physics does the work. Both are far ahead of the CNN.
+- The Doppler scale correction (×1.368) is derived from the waveform file, whose units are partly garbled, and has not been confirmed by the dataset authors. The dataset paper lists 0.254 m/s per Doppler bin, which would give ×1.54.
 - The outdoor run needed a correction: its Doppler channel is stored 1000× smaller than in every other run, so it was multiplied by 1000 (`--doppler-unit-scale`). Without that, every Doppler method reports zero velocity there. The factor is inferred from the value ranges, not documented by the dataset.
 - Heading error reached 7.0° on the longest hallway run (2.7 minutes).
 - Gyro and radar are combined open loop: no filter, constant bias, no accelerometer. Fine for these 1–3 minute runs, it would drift on long ones.
@@ -179,6 +190,12 @@ The zips are 3–18 GB each. This reads only the needed parts out of the remote 
 
 ```bash
 python scripts/fetch_coloradar.py --out data/coloradar_raw --what imu,radar,groundtruth 2_24_2021_aspen_run0
+```
+
+Then extract the radar returns used by the Doppler methods (applies the Doppler scale correction):
+
+```bash
+python scripts/prepare_points.py --config configs/coloradar_4runs.yaml 12_21_2020_ec_hallways_run4
 ```
 
 Check one sequence before converting everything (walls must look straight):
