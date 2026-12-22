@@ -18,12 +18,17 @@ def main():
     ap.add_argument("--calib", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--layout", default="EARC", help="on-disk axis order of a heatmap .bin")
+    ap.add_argument("--doppler-unit-scale", type=float, default=1.0,
+                    help="multiply the Doppler channel by this. The 2_28_2021 outdoors heatmaps store "
+                         "Doppler 1000x smaller than the other runs (+-0.0013 instead of +-1.3): use 1000")
     ap.add_argument("sequences", nargs="+")
     a = ap.parse_args()
     for name in a.sequences:
         polar, stamps, poses, grid = load_sequence_raw(Path(a.raw) / name, a.calib, layout=a.layout)
+        polar[:, 1] *= a.doppler_unit_scale
         save_sequence(Path(a.out) / name, polar, stamps, poses,
-                      {"source": "coloradar", "layout": a.layout, "polar_grid": grid.__dict__})
+                      {"source": "coloradar", "layout": a.layout, "polar_grid": grid.__dict__,
+                       "doppler_unit_scale": a.doppler_unit_scale})
         print(f"{name}: {len(stamps)} frames, grid {grid.shape}, range bin {grid.range_bin_width} m", flush=True)
 
 

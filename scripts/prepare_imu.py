@@ -3,7 +3,7 @@
 python scripts/prepare_imu.py --raw data/coloradar_raw --calib data/coloradar_raw/calib \
     --root data/coloradar 12_21_2020_ec_hallways_run4 ...
 
-Needs <raw>/<seq>/imu/{imu_data,timestamps}.txt (scripts/fetch_coloradar_imu.py gets just
+Needs <raw>/<seq>/imu/{imu_data,timestamps}.txt (scripts/fetch_coloradar.py --what imu gets just
 these). Writes <root>/<seq>/gyro_rot.npy: (N-1, 3, 3) radar-frame rotations R_k_k+1, from
 the gyro only. Ground truth is used here only to print the error.
 """

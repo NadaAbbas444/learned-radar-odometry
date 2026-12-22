@@ -39,9 +39,10 @@ def main(argv=None):
     ap.add_argument("--epochs", type=int, default=300)
     ap.add_argument("--patience", type=int, default=40)
     ap.add_argument("--no-aug", action="store_true")
+    ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args(argv)
     cfg = load_config(a.config)
-    torch.manual_seed(0)
+    torch.manual_seed(a.seed)
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     Ptr, Vtr = [t.to(dev) for t in load(cfg.data.root, cfg.data.train)]
     Pva, Vva = [t.to(dev) for t in load(cfg.data.root, cfg.data.val)]

@@ -8,7 +8,8 @@ has the short version.
 <a href="#synthetic-pipeline-check">Synthetic check</a> ·
 <a href="#first-coloradar-runs">First runs</a> ·
 <a href="#cnn-vs-learned-doppler">CNN vs Doppler</a> ·
-<a href="#gyro-rotation">Gyro rotation</a>
+<a href="#gyro-rotation">Gyro rotation</a> ·
+<a href="#eight-unseen-runs-three-seeds">Eight runs</a>
 </p>
 
 ## What changed from the 2022 pipeline
@@ -177,3 +178,24 @@ at the start. The learned model beats plain least squares by only
 3–4 % per step (the physics does most of the work); vertical motion (~4.3 cm/step of
 the error for every method) is poorly observable because the radar resolves elevation
 weakly.
+
+## Eight unseen runs, three seeds
+
+`scripts/evaluate_all.py`, numbers in `runs/evaluation/`. Rotation is the gyro's for every
+method except "CNN alone". Trajectory error is ATE as a percentage of the path length;
+the last column is mean ± standard deviation over three training seeds.
+
+| run | environment seen in training | path [m] | rotation err/step: gyro [deg] | CNN [deg] | ATE % path: CNN alone | CNN + gyro | least squares + gyro | learned + gyro (seeds) |
+|---|---|---|---|---|---|---|---|---|
+| ec_hallways_run4 | yes | 102 | 0.41 | 3.69 | 14.1 | 4.6 | 2.7 | 2.4 ± 0.0 |
+| ec_hallways_run1 | yes | 182 | 0.18 | 5.50 | 11.3 | 5.6 | 4.9 | 4.4 ± 0.2 |
+| arpg_lab_run4 | yes | 95 | 0.31 | 4.05 | 6.2 | 2.8 | 2.9 | 2.5 ± 0.2 |
+| arpg_lab_run1 | yes | 88 | 0.15 | 5.68 | 9.2 | 4.5 | 3.3 | 3.0 ± 0.1 |
+| arpg_lab_run2 | yes | 68 | 0.15 | 4.80 | 9.3 | 4.0 | 3.3 | 2.8 ± 0.2 |
+| aspen_run0 | no | 46 | 0.20 | 4.94 | 11.0 | 4.3 | 3.0 | 3.2 ± 0.1 |
+| edgar_classroom_run0 | no | 187 | 0.31 | 3.99 | 15.2 | 4.8 | 3.6 | 3.5 ± 0.0 |
+| outdoors_run0 | no | 116 | 0.29 | 4.27 | 11.0 | 5.3 | 4.9 | 4.5 ± 0.2 |
+
+The outdoor run is scored after multiplying its Doppler channel by 1000 (see Limits on
+the main page). Before that correction, Doppler least squares and the learned model both
+gave 9.6 % there, the same as predicting no motion at all.

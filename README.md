@@ -2,8 +2,8 @@
 
 Where is the robot, using only a radar and a gyroscope? Radar Doppler gives the
 **translation** (learned), the IMU gyroscope gives the **rotation**, and chaining the two
-gives the path. Tested on [ColoRadar](https://arpg.colorado.edu/coloradar/) runs never
-seen in training.
+gives the path. Tested on eight [ColoRadar](https://arpg.colorado.edu/coloradar/) runs
+never seen in training, three of them in environments never seen either.
 
 <p class="jump" align="center">
 <a href="#the-idea">The idea</a> ·
@@ -18,8 +18,8 @@ alt="Top view of the estimated paths before and after, against ground truth"></p
 
 Black: ground truth. Red: this method. Dotted blue: a 9.4M-parameter CNN on its own.
 
-- **2.4–2.7 % of the path** trajectory error (2.45 m over 102 m, 2.56 m over 95 m), with no ground truth in the loop
-- **0.3–0.4° per step** rotation error from the gyro, against 3.7–4.1° for the CNN
+- **3.3 % of the path** mean trajectory error over 8 unseen runs and 885 m (2.4–4.5 % per run), with no ground truth in the loop
+- **0.15–0.41° per step** rotation error from the gyro, against 3.7–5.7° for the CNN
 - **26k parameters** in the learned Doppler model, against 9.4M for the CNN
 
 ---
@@ -79,7 +79,9 @@ Two radar frames resampled to Cartesian voxels and regressed to the 6-DoF pose c
 
 ### Data and scoring
 
-- **Train:** `ec_hallways_run0`, `arpg_lab_run0`. **Test:** `ec_hallways_run4`, `arpg_lab_run4`, whole runs never seen in training.
+- **Train:** `ec_hallways_run0`, `arpg_lab_run0` (two runs, 909 frames).
+- **Test:** eight whole runs never seen in training. Five in the training environments (`ec_hallways` run 1 and 4, `arpg_lab` run 1, 2 and 4) and three in new ones (`aspen`, `edgar_classroom`, `outdoors`).
+- **Seeds:** the learned Doppler model is trained three times; bars show the mean and the min–max range.
 - **Rotation error per step:** angle between estimated and true rotation between two radar frames (0.2 s).
 - **Trajectory error (ATE):** RMS distance between the chained path and ground truth after rigid alignment.
 - Ground truth is used for training the networks and for scoring. The gyro branch never sees it.
@@ -88,12 +90,27 @@ Two radar frames resampled to Cartesian voxels and regressed to the 6-DoF pose c
 
 ## Results
 
+<p align="center"><img src="docs/figures/all_runs_trajectories.png" width="900"
+alt="Top view of all eight unseen runs: ground truth, CNN alone, learned Doppler plus gyro"></p>
+
+**All eight unseen runs from above.** Black: ground truth. Red: learned Doppler + gyro.
+Dotted blue: the CNN alone. Blue titles are environments never seen in training.
+
+<p align="center"><img src="docs/figures/all_runs_bars.png" width="900"
+alt="Rotation error and trajectory error per run and per method, with seed spread"></p>
+
+**Every run, every method.** Top: the gyro's rotation error is 0.15–0.41° per step in
+every run; the CNN's is no better than assuming no rotation. Bottom: learned Doppler + gyro
+has the lowest trajectory error in seven of eight runs (2.4–4.5 % of the path), and the
+three training seeds barely differ.
+
+The next figures look closer at two of the runs.
+
 <p align="center"><img src="docs/figures/summary_bars.png" width="900"
 alt="Bar charts of rotation error per step and trajectory error per method"></p>
 
-**Every method side by side.** Left: the gyro's rotation error is about a tenth of the
-CNN's, which is no better than assuming no rotation. Right: with gyro rotation the
-trajectory is as good as with true rotation (last two groups).
+**Gyro rotation costs nothing.** With gyro rotation the trajectory is as good as with
+true rotation (last two groups on the right).
 
 <p align="center"><img src="docs/figures/gyro_vs_truth.png" width="900"
 alt="Turn rate over time: gyro and CNN against ground truth"></p>
@@ -120,13 +137,16 @@ alt="Measured Doppler against Doppler predicted from ground-truth velocity"></p>
 
 **What limits it now.** This radar's Doppler is cut off near −1.15 m/s while the rig
 moves at about 1.25 m/s, so the fastest returns are missing and the estimated paths come
-out slightly too short. Translation, not rotation, is the remaining error.
+out too short, which is visible in every panel of the eight-run figure. Translation, not
+rotation, is the remaining error.
 
 ### Limits
 
-- Two test runs, one training seed.
-- The learned model beats plain Doppler least squares by only 3–4 % per step; the physics does most of the work.
-- Gyro and radar are combined open loop: no filter, constant bias, no accelerometer. Fine for these 1.5–2.5 minute runs, it would drift on long ones.
+- Eight test runs and three seeds, but all from one dataset and one sensor rig, and the networks were trained on only two runs.
+- The learned model beats plain Doppler least squares by only a few percent per step (and not at all on `aspen`); the physics does most of the work.
+- The outdoor run needed a correction: its Doppler channel is stored 1000× smaller than in every other run, so it was multiplied by 1000 (`--doppler-unit-scale`). Without that, every Doppler method reports zero velocity there. The factor is inferred from the value ranges, not documented by the dataset.
+- Heading error reached 7.0° on the longest hallway run (2.7 minutes).
+- Gyro and radar are combined open loop: no filter, constant bias, no accelerometer. Fine for these 1–3 minute runs, it would drift on long ones.
 - ColoRadar's ground truth was itself built from lidar, loop closures and this same IMU (Kramer et al., 2021), so the gyro's rotation error is not scored against a fully independent reference.
 
 All numbers and tables: [development log](docs/development-log.md).
@@ -154,11 +174,11 @@ python scripts/prepare_coloradar.py --raw data/coloradar_raw --calib data/colora
     --out data/coloradar 12_21_2020_ec_hallways_run0 12_21_2020_ec_hallways_run4
 ```
 
-If you only need the IMU files (about 1 MB per run instead of 3–5 GB), this reads just
-those out of the remote zips:
+The zips are 3–18 GB each. This reads only the needed parts out of the remote zips
+(radar heatmaps 1–2.5 GB, ground truth and IMU about 1 MB):
 
 ```bash
-python scripts/fetch_coloradar_imu.py --out data/coloradar_raw 12_21_2020_ec_hallways_run4
+python scripts/fetch_coloradar.py --out data/coloradar_raw --what imu,radar,groundtruth 2_24_2021_aspen_run0
 ```
 
 Check one sequence before converting everything (walls must look straight):
@@ -184,6 +204,11 @@ python scripts/compare_methods.py --config configs/coloradar_4runs.yaml \
 python scripts/make_imu_figures.py --config configs/coloradar_4runs.yaml \
     --cnn runs/coloradar_4runs_dopmask --doppler runs/doppler_net \
     --raw data/coloradar_raw --calib data/coloradar_raw/calib
+
+# many runs, several seeds (train_doppler takes --seed and --out)
+python scripts/evaluate_all.py --config configs/coloradar_4runs.yaml --cnn runs/coloradar_4runs_dopmask \
+    --doppler runs/doppler_net runs/doppler_net_seed1 runs/doppler_net_seed2 \
+    --test 12_21_2020_ec_hallways_run4 12_21_2020_arpg_lab_run4 2_24_2021_aspen_run0
 ```
 
 No data yet? A synthetic set checks the pipeline in minutes:
